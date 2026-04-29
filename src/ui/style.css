@@ -1,0 +1,367 @@
+@import "./tags.css";
+@import "./volume.css";
+
+/** 参考图横向播放器的统一视觉变量，--s 由渲染进程按窗口宽度实时更新。 */
+:root {
+  --s: 0.428571;
+  --panel-radius-base: 21px;
+  --panel-bg: #343738;
+  --panel-border: rgba(255, 255, 255, 0.24);
+  --text-main: rgba(255, 255, 255, 0.94);
+  --text-muted: #9ea7b2;
+  --cyan: #16f2f2;
+  --violet: #a10cff;
+  --control-muted: #9aa4b6;
+  --volume-panel-width-base: 44px;
+  --volume-panel-height-base: 120px;
+  --volume-slider-height-base: 92px;
+}
+
+/** 固定透明窗口，实际尺寸由 Electron 窗口控制。 */
+html,
+body {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text-main);
+  font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/** 窗口外壳负责快捷键显示隐藏动画，不承担整体缩放。 */
+.shell {
+  width: 100vw;
+  height: 100vh;
+  opacity: 1;
+  transition: opacity 150ms ease-out;
+}
+
+/** 隐藏状态，仅处理透明度以避免缩放导致发糊。 */
+.shell--hidden {
+  opacity: 0;
+}
+
+/** 显示状态。 */
+.shell--visible {
+  opacity: 1;
+}
+
+/** 主横向面板，所有尺寸通过 --s 真实重算以保持清晰。 */
+.player-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(126px * var(--s)) minmax(0, 1fr) calc(330px * var(--s));
+  align-items: center;
+  width: calc(1010px * var(--s));
+  height: calc(276px * var(--s));
+  box-sizing: border-box;
+  margin: calc(12px * var(--s)) calc(20px * var(--s));
+  padding: calc(38px * var(--s)) calc(42px * var(--s)) calc(38px * var(--s)) calc(38px * var(--s));
+  border: max(1px, calc(1px * var(--s))) solid var(--panel-border);
+  border-radius: calc(var(--panel-radius-base) * var(--s));
+  background: var(--panel-bg);
+  box-shadow: 0 calc(18px * var(--s)) calc(42px * var(--s)) rgba(28, 30, 34, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-app-region: drag;
+}
+
+/** 右上角置顶提示按钮。 */
+.pin-button {
+  position: absolute;
+  top: calc(25px * var(--s));
+  right: calc(24px * var(--s));
+  width: calc(28px * var(--s));
+  height: calc(28px * var(--s));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #aab4c4;
+  opacity: 0.9;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+/** 固定按钮悬停状态，提示该图标可以交互。 */
+.pin-button:hover {
+  color: var(--accent);
+  filter: drop-shadow(0 0 calc(8px * var(--s)) rgba(22, 242, 242, 0.4));
+}
+
+/** 固定按钮激活态，表示点击外部区域不会自动隐藏窗口。 */
+.pin-button--active {
+  color: var(--accent);
+  opacity: 1;
+  filter: drop-shadow(0 0 calc(12px * var(--s)) rgba(22, 242, 242, 0.72));
+}
+
+/** 置顶图标按比例真实重绘。 */
+.pin-button svg {
+  width: calc(24px * var(--s));
+  height: calc(24px * var(--s));
+}
+
+/** 左侧封面容器。 */
+.cover-shell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(110px * var(--s));
+  height: calc(110px * var(--s));
+  border-radius: calc(27px * var(--s));
+  background: linear-gradient(145deg, rgba(98, 114, 113, 0.34), rgba(58, 63, 65, 0.7));
+  box-shadow: inset 0 0 0 max(1px, calc(2px * var(--s))) rgba(255, 255, 255, 0.06), 0 calc(12px * var(--s)) calc(28px * var(--s)) rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+}
+
+/** 在线封面图。 */
+.cover-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: auto;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+/** 有封面时显示图片。 */
+.cover-art--visible {
+  opacity: 0.86;
+}
+
+/** 无封面时的霓虹音符图标。 */
+.cover-fallback {
+  display: grid;
+  place-items: center;
+  color: var(--cyan);
+  filter: drop-shadow(0 0 calc(10px * var(--s)) rgba(22, 242, 242, 0.45));
+}
+
+/** 兜底音符图标按比例真实重绘。 */
+.cover-fallback svg {
+  width: calc(44px * var(--s));
+  height: calc(44px * var(--s));
+}
+
+/** 中部曲目信息区。 */
+.info-zone {
+  min-width: 0;
+  padding-left: calc(20px * var(--s));
+}
+
+/** 曲目标题。 */
+.track-title {
+  max-width: calc(520px * var(--s));
+  margin: calc(10px * var(--s)) 0 0;
+  overflow: hidden;
+  color: var(--text-main);
+  font-size: calc(27px * var(--s));
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/** 作者信息。 */
+.track-artist {
+  max-width: calc(520px * var(--s));
+  margin-top: calc(4px * var(--s));
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: calc(19px * var(--s));
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/** 播放进度轨道。 */
+.progress-track {
+  position: relative;
+  width: calc(502px * var(--s));
+  height: calc(8px * var(--s));
+  margin-top: calc(19px * var(--s));
+  overflow: hidden;
+  border-radius: calc(999px * var(--s));
+  background: rgba(255, 255, 255, 0.13);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+/** 播放进度填充。 */
+.progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan) 0%, var(--cyan) 54%, var(--violet) 100%);
+  transition: width 120ms linear;
+}
+
+/** 无时长时的加载流动条。 */
+.progress-fill--loading {
+  width: 45%;
+  animation: progress-loading 1100ms ease-in-out infinite alternate;
+}
+
+/** 播放时间描述。 */
+.progress-time {
+  margin-top: calc(8px * var(--s));
+  color: var(--text-muted);
+  font-size: calc(12px * var(--s));
+  font-weight: 700;
+  line-height: 1;
+}
+
+/** 右侧品牌和控制区。 */
+.brand-zone {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: calc(18px * var(--s));
+}
+
+/** SONICGLASS 品牌标记。 */
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(12px * var(--s));
+  color: var(--cyan);
+  font-size: calc(22px * var(--s));
+  font-weight: 900;
+  letter-spacing: calc(5px * var(--s));
+}
+
+/** 状态点基础样式。 */
+.status-dot {
+  width: calc(14px * var(--s));
+  height: calc(14px * var(--s));
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(154, 164, 182, 0.9);
+}
+
+/** 播放状态点。 */
+.status-dot--playing {
+  background: #18cfd1;
+  box-shadow: 0 0 calc(12px * var(--s)) rgba(22, 242, 242, 0.6);
+}
+
+/** 加载状态点。 */
+.status-dot--loading {
+  background: #ffd166;
+}
+
+/** 错误状态点。 */
+.status-dot--error {
+  background: #ff5d6c;
+}
+
+/** 空闲状态点。 */
+.status-dot--idle {
+  background: rgba(154, 164, 182, 0.9);
+}
+
+/** 状态文本。 */
+.status-text {
+  min-height: calc(22px * var(--s));
+  margin-top: calc(14px * var(--s));
+  color: var(--text-muted);
+  font-size: calc(13px * var(--s));
+  font-weight: 700;
+  text-align: right;
+}
+
+/** 控制按钮行。 */
+.control-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(21px * var(--s));
+  margin-top: calc(12px * var(--s));
+  -webkit-app-region: no-drag;
+}
+
+/** 通用图标按钮。 */
+.icon-button,
+.transport-button,
+.play-button {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--control-muted);
+  cursor: pointer;
+  transition: color 120ms ease-out, filter 120ms ease-out;
+}
+
+/** 控制图标按比例真实重绘。 */
+.icon-button svg,
+.transport-button svg {
+  width: calc(30px * var(--s));
+  height: calc(30px * var(--s));
+}
+
+/** 加号圆圈按钮。 */
+.icon-button--ghost {
+  width: calc(42px * var(--s));
+  height: calc(42px * var(--s));
+  border: max(1px, calc(2px * var(--s))) solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+}
+
+/** 上一首和下一首按钮。 */
+.transport-button {
+  width: calc(28px * var(--s));
+  height: calc(46px * var(--s));
+}
+
+/** 主播放按钮。 */
+.play-button {
+  width: calc(74px * var(--s));
+  height: calc(74px * var(--s));
+  border-radius: 50%;
+  background: var(--cyan);
+  color: #192629;
+  box-shadow: 0 0 calc(26px * var(--s)) rgba(22, 242, 242, 0.55);
+}
+
+/** 主播放图标按比例真实重绘。 */
+.play-button svg {
+  width: calc(38px * var(--s));
+  height: calc(38px * var(--s));
+}
+
+/** 控制按钮悬浮态。 */
+.icon-button:hover,
+.transport-button:hover,
+.play-button:hover {
+  color: var(--cyan);
+  filter: drop-shadow(0 0 calc(10px * var(--s)) rgba(22, 242, 242, 0.35));
+}
+
+/** 主播放按钮悬浮态保持深色图标。 */
+.play-button:hover {
+  color: #101f22;
+}
+
+/** 禁用按钮状态。 */
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+/** 加载进度动画。 */
+@keyframes progress-loading {
+  from {
+    transform: translateX(-38%);
+  }
+  to {
+    transform: translateX(128%);
+  }
+}

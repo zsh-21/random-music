@@ -1,0 +1,82 @@
+/** 搜索标签行，位于标题上方作为抓取关键词入口。 */
+.tag-row {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--s));
+  max-width: calc(520px * var(--s));
+  margin: 0;
+  -webkit-app-region: no-drag;
+}
+
+/** 搜索标签列表，横向容纳内置和自定义标签。 */
+.tag-list {
+  display: flex;
+  flex: 1 1 auto;
+  max-width: calc(430px * var(--s));
+  gap: calc(7px * var(--s));
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+/** WebKit 内核下隐藏标签横向滚动条，保留滚动能力。 */
+.tag-list::-webkit-scrollbar {
+  display: none;
+}
+
+/** 搜索标签按钮，保持紧凑以适配 450px 默认窗口。 */
+.tag-button {
+  min-width: calc(76px * var(--s));
+  height: calc(30px * var(--s));
+  padding: 0 calc(16px * var(--s));
+  border: max(1px, calc(1px * var(--s))) solid rgba(255, 255, 255, 0.13);
+  border-radius: calc(16px * var(--s));
+  background: transparent;
+  color: #a8b0bb;
+  cursor: pointer;
+  font-size: calc(13px * var(--s));
+  font-weight: 760;
+  letter-spacing: 0;
+  transition: border-color 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
+}
+
+/** 当前搜索标签。 */
+.tag-button--active {
+  border-color: transparent;
+  background: var(--cyan);
+  color: #101f22;
+  box-shadow: 0 0 calc(18px * var(--s)) rgba(22, 242, 242, 0.24);
+}
+
+/** 搜索标签按钮悬浮状态。 */
+.tag-button:hover {
+  border-color: rgba(22, 242, 242, 0.45);
+}
+
+/** 新增标签输入框，随标签行出现并保持同等高度。 */
+.tag-input {
+  width: calc(110px * var(--s));
+  height: calc(30px * var(--s));
+  box-sizing: border-box;
+  border: max(1px, calc(1px * var(--s))) solid rgba(22, 242, 242, 0.45);
+  border-radius: calc(16px * var(--s));
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  font-size: calc(13px * var(--s));
+  font-weight: 700;
+  outline: none;
+  padding: 0 calc(12px * var(--s));
+}
+
+/** 标签行内的新增标签按钮，视觉上弱于播放控制。 */
+.tag-add-button {
+  flex: 0 0 auto;
+  width: calc(30px * var(--s));
+  height: calc(30px * var(--s));
+}
+
+/** 标签行新增按钮图标更轻，避免抢占筛选标签层级。 */
+.tag-add-button svg {
+  width: calc(20px * var(--s));
+  height: calc(20px * var(--s));
+}

@@ -1,0 +1,66 @@
+/** 音量按钮和音量柱容器。 */
+.volume-shell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+/** 受控显示的纵向音量柱，内部裁切避免滑杆外溢。 */
+.volume-panel {
+  position: absolute;
+  bottom: calc(36px * var(--s));
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--volume-panel-width-base) * var(--s));
+  height: calc(var(--volume-panel-height-base) * var(--s));
+  box-sizing: border-box;
+  padding: calc(12px * var(--s)) 0;
+  border: max(1px, calc(1px * var(--s))) solid rgba(255, 255, 255, 0.12);
+  border-radius: calc(18px * var(--s));
+  background: rgba(39, 42, 44, 0.92);
+  box-shadow: 0 calc(8px * var(--s)) calc(18px * var(--s)) rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(calc(5px * var(--s)));
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+
+/** 音量面板受控打开状态。 */
+.volume-panel--open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+/** 纵向音量滑杆，使用原生纵向书写模式而不是旋转横向控件。 */
+.volume-slider {
+  width: calc(18px * var(--s));
+  height: calc(var(--volume-slider-height-base) * var(--s));
+  accent-color: var(--cyan);
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  direction: rtl;
+  writing-mode: vertical-lr;
+}
+
+/** 音量滑杆细轨道。 */
+.volume-slider::-webkit-slider-runnable-track {
+  width: max(2px, calc(3px * var(--s)));
+  height: 100%;
+  border-radius: calc(999px * var(--s));
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/** 音量滑杆小圆点。 */
+.volume-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(11px * var(--s));
+  height: calc(11px * var(--s));
+  margin-left: calc(-4px * var(--s));
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 calc(8px * var(--s)) rgba(22, 242, 242, 0.45);
+}
